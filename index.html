@@ -959,6 +959,7 @@ async function addEvent() {
     document.getElementById('new-memo').value = '';
     document.getElementById('new-amount').value = '';
     renderCalendar(); renderDetail();
+    renderPaySummary(true);
   } catch (e) { alert('저장 실패: ' + amountErrorMsg(e)); }
   hideLoading();
   btn.disabled = false;
