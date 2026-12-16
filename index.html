@@ -449,7 +449,7 @@
           <span class="badge" id="paid-month-badge" style="background:var(--paid-bg);color:var(--paid-fg);">0명</span>
         </div>
         <div class="card-body" id="paid-overview" style="padding-top:8px;padding-bottom:8px;">
-          <div class="empty-note">이번 달 결제완료 내역이 없어요</div>
+          <div class="empty-note">이번 달 예약(결제) 내역이 없어요</div>
         </div>
       </div>
     </div>
@@ -506,7 +506,7 @@
           </div>
           <div class="form-row-2">
             <div class="form-row">
-              <div class="form-label">결제자 성명</div>
+              <div class="form-label">예약(결제)자</div>
               <input type="text" class="form-input" id="new-memo" placeholder="김숭실">
             </div>
             <div class="form-row">
@@ -880,13 +880,11 @@ function renderDetail() {
   const slotSection = slots.length ? `
     <div class="sec-label">코트 일정 (${slots.length}개)</div>
     <div class="slots-list">${slots.map(e => {
-      const paid = e.status === 'paid';
       return `<div class="slot-card" id="slot-card-${e.id}">
         <div class="slot-row" onclick="toggleSlotEdit(${e.id})">
           <div class="slot-line1">
             <span class="court-dot" style="background:${getCourtColor(e.court)};"></span>
             <span class="slot-court">${esc(courtLabel(e.court))}</span>
-            <span class="status-badge ${paid ? 'status-paid' : 'status-pending'}">${paid ? '결제완료' : '예약완료'}</span>
             <button onclick="event.stopPropagation();deleteSlot('${selectedDate}',${e.id})" class="slot-del" title="삭제">×</button>
           </div>
           <div class="slot-line2">
@@ -896,14 +894,11 @@ function renderDetail() {
         </div>
         <div class="slot-edit" id="slot-edit-${e.id}">
           <div>
-            <div class="edit-label">상태</div>
-            <div class="edit-status-row">
-              <button class="edit-status-btn ${e.status === 'pending' ? 'active-pending' : ''}" id="btn-pending-${e.id}" onclick="setSlotStatus('${selectedDate}',${e.id},'pending')">예약완료</button>
-              <button class="edit-status-btn ${paid ? 'active-paid' : ''}" id="btn-paid-${e.id}" onclick="setSlotStatus('${selectedDate}',${e.id},'paid')">결제완료</button>
-            </div>
+            <div class="edit-label">코트</div>
+            ${courtSelectHtml(e)}
           </div>
           <div class="edit-row">
-            <div><div class="edit-label">결제자 성명</div><input class="edit-input" type="text" id="edit-memo-${e.id}" value="${esc(e.memo)}"></div>
+            <div><div class="edit-label">예약(결제)자</div><input class="edit-input" type="text" id="edit-memo-${e.id}" value="${esc(e.memo)}"></div>
             <div><div class="edit-label">결제금액 (원)</div><input class="edit-input" type="number" inputmode="numeric" min="0" step="1000" id="edit-amount-${e.id}" value="${e.amount || ''}" placeholder="0"></div>
           </div>
           <div class="edit-row">
@@ -955,11 +950,11 @@ async function addEvent() {
     const r1 = await sb.from('schedules').upsert({ date, members: (events[date] && events[date].members) || [] }, { onConflict: 'date' });
     if (r1.error) throw r1.error;
     const { data, error } = await sb.from('slots').insert({
-      date, court, start_time: start, end_time: end, memo, amount, status: 'pending'
+      date, court, start_time: start, end_time: end, memo, amount, status: 'paid'
     }).select().single();
     if (error) throw error;
     if (!events[date]) events[date] = { members: [], slots: [] };
-    events[date].slots.push({ id: data.id, court, start, end, memo, amount, status: 'pending' });
+    events[date].slots.push({ id: data.id, court, start, end, memo, amount, status: 'paid' });
     selectedDate = date;
     document.getElementById('new-memo').value = '';
     document.getElementById('new-amount').value = '';
@@ -987,25 +982,22 @@ async function deleteSlot(dateStr, id) {
   renderPaySummary(true);
 }
 
-function toggleSlotEdit(id) {
-  document.getElementById(`slot-card-${id}`).classList.toggle('expanded');
+const COURT_KEYS = ['1', '2', '3', '4', PB];
+function courtSelectHtml(e) {
+  const preset = COURT_KEYS.includes(e.court);
+  const opts = COURT_KEYS.map(k => `<option value="${esc(k)}" ${e.court === k ? 'selected' : ''}>${esc(courtLabel(k))}</option>`).join('');
+  return `<select class="edit-input" id="edit-court-${e.id}" onchange="onEditCourtChange(${e.id})">${opts}<option value="__custom" ${preset ? '' : 'selected'}>기타코트(직접 입력)</option></select>
+    <input class="edit-input" type="text" id="edit-court-custom-${e.id}" value="${preset ? '' : esc(e.court)}" placeholder="코트명 입력" style="margin-top:6px;display:${preset ? 'none' : 'block'};">`;
+}
+function onEditCourtChange(id) {
+  const v = document.getElementById(`edit-court-${id}`).value;
+  const inp = document.getElementById(`edit-court-custom-${id}`);
+  inp.style.display = v === '__custom' ? 'block' : 'none';
+  if (v === '__custom') inp.focus();
 }
 
-async function setSlotStatus(dateStr, id, status) {
-  if (!requireEdit()) return;
-  const slot = events[dateStr] && events[dateStr].slots.find(s => s.id === id);
-  if (!slot) return;
-  slot.status = status;
-  const { error } = await sb.from('slots').update({ status }).eq('id', id);
-  if (error) { alert('상태 저장 실패: ' + error.message); return; }
-  const btnP = document.getElementById(`btn-pending-${id}`);
-  const btnPaid = document.getElementById(`btn-paid-${id}`);
-  if (btnP) btnP.className = 'edit-status-btn' + (status === 'pending' ? ' active-pending' : '');
-  if (btnPaid) btnPaid.className = 'edit-status-btn' + (status === 'paid' ? ' active-paid' : '');
-  const b = document.querySelector(`#slot-card-${id} .status-badge`);
-  if (b) { b.className = `status-badge ${status === 'paid' ? 'status-paid' : 'status-pending'}`; b.textContent = status === 'paid' ? '결제완료' : '예약완료'; }
-  renderPaidOverview();
-  renderPaySummary(true);
+function toggleSlotEdit(id) {
+  document.getElementById(`slot-card-${id}`).classList.toggle('expanded');
 }
 
 function autoEditEnd(id) {
@@ -1021,13 +1013,18 @@ async function saveSlotEdit(dateStr, id) {
   if (!slot) return;
   const newStart = document.getElementById(`edit-start-${id}`).value;
   const newEnd = document.getElementById(`edit-end-${id}`).value;
+  let newCourt = document.getElementById(`edit-court-${id}`).value;
+  if (newCourt === '__custom') {
+    newCourt = document.getElementById(`edit-court-custom-${id}`).value.trim();
+    if (!newCourt) { alert('코트명을 입력해주세요.'); return; }
+  }
   const newMemo = document.getElementById(`edit-memo-${id}`).value.trim();
   const newAmount = Math.max(0, parseInt(document.getElementById(`edit-amount-${id}`).value, 10) || 0);
   if (!newStart || !newEnd || newStart >= newEnd) { alert('종료 시간이 시작 시간보다 늦어야 해요.'); return; }
   showLoading('저장 중...');
-  const { error } = await sb.from('slots').update({ start_time: newStart, end_time: newEnd, memo: newMemo, amount: newAmount }).eq('id', id);
+  const { error } = await sb.from('slots').update({ court: newCourt, start_time: newStart, end_time: newEnd, memo: newMemo, amount: newAmount }).eq('id', id);
   if (error) { hideLoading(); alert('저장 실패: ' + amountErrorMsg(error)); return; }
-  slot.start = newStart; slot.end = newEnd; slot.memo = newMemo; slot.amount = newAmount;
+  slot.court = newCourt; slot.start = newStart; slot.end = newEnd; slot.memo = newMemo; slot.amount = newAmount;
   hideLoading();
   renderDetail(); renderCalendar();
   renderPaySummary(true);
@@ -1136,7 +1133,6 @@ function renderPaidOverview() {
   Object.entries(events).forEach(([date, day]) => {
     if (!date.startsWith(monthStr)) return;
     (day.slots || []).forEach(slot => {
-      if (slot.status !== 'paid') return;
       const payer = (slot.memo || '').trim() || '(미입력)';
       amountByPayer[payer] = (amountByPayer[payer] || 0) + (Number(slot.amount) || 0);
     });
@@ -1144,7 +1140,7 @@ function renderPaidOverview() {
   const entries = Object.entries(amountByPayer).sort((a, b) => b[1] - a[1]);
   badge.textContent = `${entries.length}명`;
   if (!entries.length) {
-    container.innerHTML = '<div class="empty-note">이번 달 결제완료 내역이 없어요</div>';
+    container.innerHTML = '<div class="empty-note">이번 달 예약(결제) 내역이 없어요</div>';
     return;
   }
   container.innerHTML = chipsHtml(entries, v => v > 0 ? fmtMan(v) : '금액미입력', 'paid-chip');
@@ -1164,7 +1160,6 @@ async function loadPayRows(force) {
   if (!force && payRowsYear === currentYear) return;
   const { data, error } = await sb.from('slots')
     .select('date, memo, amount, start_time, end_time')
-    .eq('status', 'paid')
     .gte('date', `${currentYear}-01-01`).lte('date', `${currentYear}-12-31`);
   if (error) {
     payError = error.message || String(error); payRows = [];
@@ -1210,12 +1205,12 @@ async function renderPaySummary(force) {
 
   const table = rows.length ? `
     <table class="pay-table">
-      <thead><tr><th>결제자</th><th class="num">결제시간</th><th class="num">결제금액</th></tr></thead>
+      <thead><tr><th>예약(결제)자</th><th class="num">결제시간</th><th class="num">결제금액</th></tr></thead>
       <tbody>${rows.map(([name, v]) => `<tr><td>${esc(name)}</td><td class="num">${fmtHours(v.hours)}</td><td class="num">${fmtWon(v.amount)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>합계</td><td class="num">${fmtHours(sumHours)}</td><td class="num">${fmtWon(sumAmount)}</td></tr></tfoot>
-    </table>` : `<div class="empty-note">${currentMonth + 1}월 결제완료 내역이 없어요</div>`;
+    </table>` : `<div class="empty-note">${currentMonth + 1}월 예약(결제) 내역이 없어요</div>`;
 
-  const warn = noAmount ? `<div class="pay-warn">⚠️ 결제금액이 입력되지 않은 결제완료 건이 ${noAmount}건 있습니다. 일정 상세에서 금액을 입력해 주세요.</div>` : '';
+  const warn = noAmount ? `<div class="pay-warn">⚠️ 결제금액이 입력되지 않은 건이 ${noAmount}건 있습니다. 일정 상세에서 금액을 입력해 주세요.</div>` : '';
 
   const months = monthTotals.map((v, i) =>
     `<div class="pay-month ${i === currentMonth ? 'cur' : ''}" onclick="goMonth(${i})"><div class="pm-label">${i + 1}월</div><div class="pm-val">${v ? v.toLocaleString('ko-KR') : '-'}</div></div>`
