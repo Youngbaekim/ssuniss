@@ -98,22 +98,24 @@
   .main { max-width: 1320px; margin: 0 auto; padding: 22px 20px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; }
   .col-left, .col-right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .col-right { position: sticky; top: 70px; max-height: calc(100vh - 86px); overflow-y: auto; padding: 2px 4px 4px 2px; scrollbar-width: thin; }
-  .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
   .more-stats { grid-column: 1 / -1; }
   .more-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 13px 16px; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; transition: background 0.15s; }
   .more-btn:hover { background: var(--surface2); }
+  .more-btn #more-lock { margin-left: 2px; }
   .more-btn .sub { font-size: 11px; font-weight: 400; color: var(--text-hint); margin-left: 8px; }
   .more-btn .arrow { color: var(--text-sub); transition: transform 0.2s; }
   .more-stats.open .more-btn .arrow { transform: rotate(180deg); }
   .more-stats .bottom { display: none; margin-top: 16px; }
   .more-stats.open .bottom { display: grid; }
-  .bottom { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .bottom .pay-card { grid-column: span 2; }
 
   @media (max-width: 1180px) {
     .main { grid-template-columns: minmax(0, 1fr) 360px; }
     .stats-grid { grid-template-columns: 1fr; }
     .bottom { grid-template-columns: 1fr 1fr; }
-    .bottom .pay-card { grid-column: 1 / -1; }
+    .bottom .pay-card, .bottom .paid-card { grid-column: 1 / -1; }
   }
   @media (max-width: 900px) {
     .main { display: flex; flex-direction: column; padding: 12px 10px 32px; gap: 14px; }
@@ -243,6 +245,9 @@
 
   /* ── 참여/결제 현황 칩 ── */
   .overview-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
+  #members-overview .overview-chips, #yearly-overview .overview-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  #members-overview .overview-chip, #yearly-overview .overview-chip { justify-content: center; padding: 4px 4px; gap: 3px; min-width: 0; overflow: hidden; }
+  @media (max-width: 480px) { #members-overview .overview-chips, #yearly-overview .overview-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .overview-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-light); border-radius: 20px; padding: 4px 10px; }
   .overview-chip .chip-name { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
   .overview-chip .chip-val { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); white-space: nowrap; }
@@ -443,15 +448,6 @@
           <div class="empty-note">불러오는 중...</div>
         </div>
       </div>
-      <div class="card">
-        <div class="card-head">
-          <h3>💳 <span id="paid-title">이달</span> 개인별 결제액</h3>
-          <span class="badge" id="paid-month-badge" style="background:var(--paid-bg);color:var(--paid-fg);">0명</span>
-        </div>
-        <div class="card-body" id="paid-overview" style="padding-top:8px;padding-bottom:8px;">
-          <div class="empty-note">이번 달 예약(결제) 내역이 없어요</div>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -522,8 +518,17 @@
 
   <!-- 하단: 월별 결제금액 / 멤버 명단 / 방문자 통계 -->
   <section class="more-stats" id="more-stats">
-  <button class="more-btn" onclick="toggleMore()" aria-expanded="false" id="more-btn"><span>📊 기타통계<span class="sub">월별 결제액 · 멤버 명단 · 방문자</span></span><span class="arrow">▾</span></button>
+  <button class="more-btn" onclick="toggleMore()" aria-expanded="false" id="more-btn"><span>📊 기타통계 <span id="more-lock">🔒</span><span class="sub">개인별·월별 결제액 · 멤버 명단 · 방문자</span></span><span class="arrow">▾</span></button>
   <div class="bottom">
+    <div class="card paid-card">
+      <div class="card-head">
+        <h3>💳 <span id="paid-title">이달</span> 개인별 결제액</h3>
+        <span class="badge" id="paid-month-badge" style="background:var(--paid-bg);color:var(--paid-fg);">0명</span>
+      </div>
+      <div class="card-body" id="paid-overview" style="padding-top:8px;padding-bottom:8px;">
+        <div class="empty-note">이번 달 예약(결제) 내역이 없어요</div>
+      </div>
+    </div>
     <div class="card pay-card">
       <div class="card-head">
         <h3>💰 <span id="pay-title">이달</span> 결제금액</h3>
@@ -1149,11 +1154,30 @@ function renderPaidOverview() {
   container.innerHTML = chipsHtml(entries, v => v > 0 ? fmtMan(v) : '금액미입력', 'paid-chip');
 }
 
-function toggleMore() {
+let statsUnlocked = false, pwAfter = null;
+function askPassword(cb) {
+  pwAfter = cb;
+  document.getElementById('pw-input').value = '';
+  document.getElementById('pw-error').textContent = '';
+  document.getElementById('pw-modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('pw-input').focus(), 100);
+}
+function openMore() {
   const box = document.getElementById('more-stats');
   const open = box.classList.toggle('open');
   document.getElementById('more-btn').setAttribute('aria-expanded', open);
   if (open) setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+}
+function toggleMore() {
+  if (!statsUnlocked) {
+    askPassword(() => {
+      statsUnlocked = true;
+      document.getElementById('more-lock').textContent = '🔓';
+      openMore();
+    });
+    return;
+  }
+  openMore();
 }
 
 // ── 월별 결제금액 (하단) ──────────────────────────────────
@@ -1302,7 +1326,9 @@ async function confirmPassword() {
     cachedPw = (data && data.value) || null;
   }
   if (val === cachedPw) {
+    const after = pwAfter; pwAfter = null;
     editMode = true; closePwModal(); applyEditMode();
+    if (after) after();
   } else {
     document.getElementById('pw-error').textContent = '비밀번호가 틀렸어요.';
     document.getElementById('pw-input').value = '';
@@ -1310,7 +1336,7 @@ async function confirmPassword() {
   }
 }
 
-function closePwModal() { document.getElementById('pw-modal').classList.add('hidden'); }
+function closePwModal() { pwAfter = null; document.getElementById('pw-modal').classList.add('hidden'); }
 
 function applyEditMode() {
   const btn = document.getElementById('edit-mode-btn');
