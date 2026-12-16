@@ -256,6 +256,7 @@
   .empty-note { text-align: center; padding: 10px 0; font-size: 12px; color: var(--text-hint); }
 
   /* ── 월별 결제금액 ── */
+  .year-select { border: 1px solid var(--border); border-radius: 20px; padding: 3px 8px; font-size: 12px; font-family: inherit; font-weight: 600; background: var(--surface2); color: var(--text); outline: none; cursor: pointer; }
   .pay-sum-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .pay-sum-line .t { font-size: 12px; font-weight: 600; color: var(--text-sub); }
   .pay-sum-line .v { font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 700; color: var(--accent); white-space: nowrap; }
@@ -531,8 +532,11 @@
     </div>
     <div class="card pay-card">
       <div class="card-head">
-        <h3>💰 <span id="pay-title">이달</span> 결제금액</h3>
-        <span class="badge" id="pay-total-badge" style="background:var(--paid-bg);color:var(--paid-fg);">0원</span>
+        <h3>💰 월별 결제금액</h3>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <select class="year-select" id="pay-year" onchange="setPayYear(this.value)" aria-label="연도 선택"></select>
+          <span class="badge" id="pay-total-badge" style="background:var(--paid-bg);color:var(--paid-fg);">0원</span>
+        </div>
       </div>
       <div class="card-body" id="pay-summary">
         <div class="empty-note">불러오는 중...</div>
@@ -814,6 +818,7 @@ function renderCalendar() {
 
 async function changeMonth(y, m) {
   currentYear = y; currentMonth = m;
+  payYear = y;
   selectedDate = null;
   document.getElementById('memo-btn-label').textContent = `${currentMonth + 1}월 메모`;
   showLoading('불러오는 중...');
@@ -834,8 +839,8 @@ function nextMonth() {
   changeMonth(y, m);
 }
 function goMonth(m) {
-  if (m === currentMonth) return;
-  changeMonth(currentYear, m);
+  if (m === currentMonth && payYear === currentYear) return;
+  changeMonth(payYear, m);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1181,13 +1186,13 @@ function toggleMore() {
 }
 
 // ── 월별 결제금액 (하단) ──────────────────────────────────
-let payRows = [], payRowsYear = null, payError = '';
+let payRows = [], payRowsYear = null, payError = '', payYear = currentYear;
 
 async function loadPayRows(force) {
-  if (!force && payRowsYear === currentYear) return;
+  if (!force && payRowsYear === payYear) return;
   const { data, error } = await sb.from('slots')
     .select('date, memo, amount, start_time, end_time')
-    .gte('date', `${currentYear}-01-01`).lte('date', `${currentYear}-12-31`);
+    .gte('date', `${payYear}-01-01`).lte('date', `${payYear}-12-31`);
   if (error) {
     payError = error.message || String(error); payRows = [];
   } else {
@@ -1195,60 +1200,53 @@ async function loadPayRows(force) {
     payRows = (data || []).map(r => ({
       date: r.date,
       payer: (r.memo || '').trim() || '(미입력)',
-      amount: Number(r.amount) || 0,
-      hours: Math.max(0, hoursOf((r.start_time || '').slice(0, 5), (r.end_time || '').slice(0, 5)))
+      amount: Number(r.amount) || 0
     }));
   }
-  payRowsYear = currentYear;
+  payRowsYear = payYear;
+}
+
+function setPayYear(y) {
+  payYear = Number(y);
+  renderPaySummary(true);
+}
+
+function fillPayYearOptions() {
+  const sel = document.getElementById('pay-year');
+  const thisYear = new Date().getFullYear();
+  const from = Math.min(thisYear - 4, payYear), to = Math.max(thisYear + 1, payYear);
+  let html = '';
+  for (let y = to; y >= from; y--) html += `<option value="${y}" ${y === payYear ? 'selected' : ''}>${y}년</option>`;
+  sel.innerHTML = html;
 }
 
 async function renderPaySummary(force) {
   const body = document.getElementById('pay-summary');
-  document.getElementById('pay-title').textContent = `${currentMonth + 1}월`;
+  fillPayYearOptions();
   await loadPayRows(!!force);
   if (payError) {
     document.getElementById('pay-total-badge').textContent = '-';
     body.innerHTML = `<div class="pay-warn">결제금액을 불러오지 못했습니다. Supabase에서 slots 테이블에 amount 컬럼을 추가했는지 확인해 주세요.<br>(${esc(payError)})</div>`;
     return;
   }
-  const monthStr = `${currentYear}-${pad2(currentMonth + 1)}`;
   const monthTotals = Array(12).fill(0);
-  const byPerson = {};
   let noAmount = 0;
   payRows.forEach(r => {
     monthTotals[Number(r.date.slice(5, 7)) - 1] += r.amount;
-    if (r.date.startsWith(monthStr)) {
-      if (!byPerson[r.payer]) byPerson[r.payer] = { hours: 0, amount: 0 };
-      byPerson[r.payer].hours += r.hours;
-      byPerson[r.payer].amount += r.amount;
-      if (!r.amount) noAmount++;
-    }
+    if (!r.amount) noAmount++;
   });
-  const rows = Object.entries(byPerson).sort((a, b) => b[1].amount - a[1].amount || b[1].hours - a[1].hours);
-  const sumAmount = rows.reduce((s, [, v]) => s + v.amount, 0);
-  const sumHours = rows.reduce((s, [, v]) => s + v.hours, 0);
   const yearTotal = monthTotals.reduce((s, v) => s + v, 0);
-  document.getElementById('pay-total-badge').textContent = fmtWon(sumAmount);
+  document.getElementById('pay-total-badge').textContent = `연 ${fmtWon(yearTotal)}`;
 
-  const table = rows.length ? `
-    <table class="pay-table">
-      <thead><tr><th>예약(결제)자</th><th class="num">결제시간</th><th class="num">결제금액</th></tr></thead>
-      <tbody>${rows.map(([name, v]) => `<tr><td>${esc(name)}</td><td class="num">${fmtHours(v.hours)}</td><td class="num">${fmtWon(v.amount)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td>합계</td><td class="num">${fmtHours(sumHours)}</td><td class="num">${fmtWon(sumAmount)}</td></tr></tfoot>
-    </table>` : `<div class="empty-note">${currentMonth + 1}월 예약(결제) 내역이 없어요</div>`;
-
-  const warn = noAmount ? `<div class="pay-warn">⚠️ 결제금액이 입력되지 않은 건이 ${noAmount}건 있습니다. 일정 상세에서 금액을 입력해 주세요.</div>` : '';
-
+  const warn = noAmount ? `<div class="pay-warn">⚠️ ${payYear}년에 결제금액이 입력되지 않은 건이 ${noAmount}건 있습니다. 일정 상세에서 금액을 입력해 주세요.</div>` : '';
   const months = monthTotals.map((v, i) =>
-    `<div class="pay-month ${i === currentMonth ? 'cur' : ''}" onclick="goMonth(${i})"><div class="pm-label">${i + 1}월</div><div class="pm-val">${v ? v.toLocaleString('ko-KR') : '-'}</div></div>`
+    `<div class="pay-month ${(payYear === currentYear && i === currentMonth) ? 'cur' : ''}" onclick="goMonth(${i})" title="${payYear}년 ${i + 1}월 일정으로 이동"><div class="pm-label">${i + 1}월</div><div class="pm-val">${v ? v.toLocaleString('ko-KR') : '-'}</div></div>`
   ).join('');
 
   body.innerHTML = `
-    <div class="pay-sum-line"><span class="t">${currentMonth + 1}월 결제금액 합계</span><span class="v">${fmtWon(sumAmount)}</span></div>
-    ${table}
-    ${warn}
-    <div class="pay-year-head"><span>${currentYear}년 월별 결제금액 (원)</span><b>연 합계 ${fmtWon(yearTotal)}</b></div>
+    <div class="pay-year-head" style="margin-top:0;"><span>${payYear}년 월별 결제금액 (원)</span><b>연 합계 ${fmtWon(yearTotal)}</b></div>
     <div class="pay-months">${months}</div>
+    ${warn}
   `;
 }
 
