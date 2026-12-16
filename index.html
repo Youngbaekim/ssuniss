@@ -871,7 +871,9 @@ function renderDetail() {
   const slots = (dayData && dayData.slots) || [];
   badge.textContent = `${slots.length}개`;
   const attending = (dayData && dayData.members) || [];
-  const memberChips = masterRoster.map(name => {
+  // 참석자는 앞으로, 불참자는 뒤로 (각 그룹 안에서는 명단 순서 유지)
+  const orderedRoster = [...masterRoster.filter(n => attending.includes(n)), ...masterRoster.filter(n => !attending.includes(n))];
+  const memberChips = orderedRoster.map(name => {
     const on = attending.includes(name);
     return `<div class="member-chip ${on ? 'attending' : 'absent'}" onclick="toggleMember('${selectedDate}','${name}')">${on ? '<span class="chip-icon">✓</span>' : ''}${esc(name)}</div>`;
   }).join('');
