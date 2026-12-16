@@ -28,10 +28,10 @@
   /* ── 테마 변수 (☀️ 햇님 = light / 🌙 달님 = dark) ── */
   :root {
     color-scheme: light;
-    --bg: #f5f2eb; --surface: #ffffff; --surface2: #faf8f4;
-    --border: #e0dbd0; --text: #1a1a1a; --text-sub: #6b6560; --text-hint: #a8a39a;
-    --accent: #2d6a4f; --accent-light: #d8ede4; --accent-mid: #52b788;
-    --header-bg: #2d6a4f; --btn: #2d6a4f; --btn-hover: #235c40;
+    --bg: #f3f4f9; --surface: #ffffff; --surface2: #f8f9fc;
+    --border: #dfe2ee; --text: #1a1d2b; --text-sub: #626880; --text-hint: #a3a8bd;
+    --accent: #243477; --accent-light: #e3e8f6; --accent-mid: #5a74c8;
+    --header-bg: #1c2543; --btn: #243477; --btn-hover: #324690;
     --red: #c1440e; --blue: #4472b8;
     --yellow: #e07a00; --yellow-light: #fef3d6;
     --c3-fg: #3949ab; --c3-bg: #e8eaf6; --c3-bd: #9fa8da;
@@ -40,7 +40,7 @@
     --etc-fg: #5f5e5a; --etc-bg: #f1efe8;
     --pend-bg: #fff3cd; --pend-fg: #856404; --pend-bd: #ffc107; --pend-sub: #a07800;
     --paid-bg: #d1e7dd; --paid-fg: #0a5c36; --paid-bd: #52b788;
-    --sel-bg: #edf7f2; --link-bd: #b2dac6;
+    --sel-bg: #eaeefa; --link-bd: #b7c1e2;
     --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.07);
   }
   [data-theme="dark"] {
@@ -60,7 +60,6 @@
     --sel-bg: #2b3560; --link-bd: #4b5b8f;
     --shadow: 0 2px 14px rgba(0,0,0,0.38);
   }
-  [data-theme="dark"] .event-chip.court-1 { background: var(--paid-bg); color: var(--paid-fg); }
   [data-theme="dark"] .intro-top { background: linear-gradient(135deg, #1a2142 0%, #2c3868 100%); }
   [data-theme="dark"] .intro-top-title { color: #fff; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -68,7 +67,7 @@
   button { font-family: inherit; }
 
   /* ── 로딩 ── */
-  #loading { position: fixed; inset: 0; background: rgba(45,106,79,0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; gap: 16px; transition: opacity 0.6s ease; }
+  #loading { position: fixed; inset: 0; background: rgba(28,37,67,0.96); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; gap: 16px; transition: opacity 0.3s ease; }
   [data-theme="dark"] #loading { background: rgba(19,26,49,0.96); }
   #loading.hidden { display: none; }
   #loading.fadeout { opacity: 0; pointer-events: none; }
@@ -168,7 +167,7 @@
   .day-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
   .event-chip { font-size: 10px; padding: 2px 5px; border-radius: 3px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; max-width: 100%; display: block; }
   @media (max-width: 900px) { .event-chip { font-size: 9px; padding: 2px 4px; } }
-  .event-chip.court-1 { background: var(--accent-light); color: var(--accent); }
+  .event-chip.court-1 { background: var(--paid-bg); color: var(--paid-fg); }
   .event-chip.court-2 { background: var(--yellow-light); color: var(--yellow); }
   .event-chip.court-3 { background: var(--c3-bg); color: var(--c3-fg); }
   .event-chip.court-4 { background: var(--court4-light); color: var(--court4); }
@@ -333,7 +332,7 @@
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   .intro-box { background: var(--surface); border-radius: 20px; box-shadow: 0 12px 40px rgba(0,0,0,0.3); width: 100%; max-width: 400px; overflow: hidden; animation: popIn 0.22s cubic-bezier(0.34,1.56,0.64,1); }
   @keyframes popIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .intro-top { background: linear-gradient(135deg, #2d6a4f 0%, #52b788 100%); padding: 24px 20px 20px; text-align: center; }
+  .intro-top { background: linear-gradient(135deg, #1c2543 0%, #34478a 100%); padding: 24px 20px 20px; text-align: center; }
   .intro-logo { width: 150px; mix-blend-mode: screen; margin-bottom: 8px; }
   .intro-top-title { color: white; font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
   .intro-top-sub { color: rgba(255,255,255,0.82); font-size: 12px; margin-top: 4px; }
@@ -347,7 +346,7 @@
   .intro-close-btn { background: var(--btn); color: white; border: none; border-radius: 20px; padding: 7px 18px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
   .intro-close-btn:hover { background: var(--btn-hover); }
 </style>
-  <meta id="meta-theme-color" name="theme-color" content="#2d6a4f">
+  <meta id="meta-theme-color" name="theme-color" content="#1c2543">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -669,7 +668,7 @@ function applyThemeUI() {
   document.getElementById('theme-light').classList.toggle('on', t === 'light');
   document.getElementById('theme-dark').classList.toggle('on', t === 'dark');
   const m = document.getElementById('meta-theme-color');
-  if (m) m.setAttribute('content', t === 'dark' ? '#1a2142' : '#2d6a4f');
+  if (m) m.setAttribute('content', t === 'dark' ? '#1a2142' : '#1c2543');
 }
 function setTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
@@ -678,7 +677,7 @@ function setTheme(t) {
 }
 
 // ── 로딩 (최소 1초 노출 + 부드럽게 사라짐) ──────────────────
-const MIN_LOADING_MS = 1000;
+const MIN_LOADING_MS = 500;
 let _loadingShownAt = Date.now(), _hideT1 = null, _hideT2 = null;
 function showLoading(msg = '저장 중...') {
   clearTimeout(_hideT1); clearTimeout(_hideT2);
@@ -693,7 +692,7 @@ function hideLoading() {
   clearTimeout(_hideT1); clearTimeout(_hideT2);
   _hideT1 = setTimeout(() => {
     el.classList.add('fadeout');
-    _hideT2 = setTimeout(() => el.classList.add('hidden'), 650);
+    _hideT2 = setTimeout(() => el.classList.add('hidden'), 350);
   }, delay);
 }
 
